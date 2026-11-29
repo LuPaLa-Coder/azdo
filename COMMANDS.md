@@ -1,6 +1,6 @@
 # azdo — Command Reference
 
-> **Version**: 1.3.4 | **Package**: `AzDo` | **MCP Tools**: 69
+> **Version**: 1.3.6 | **Package**: `AzDo` | **MCP Tools**: 69
 
 All commands support `--org` and `--project` overrides (optional — auto-detected from git remote, or `.azdo` file if not in a git repo).
 
@@ -114,10 +114,10 @@ All **read** commands support `--table` to render output as an ASCII table inste
 ### Builds, Pipelines & Releases
 | Command | Description |
 |---|---|
-| `azdo build list [--top 20] [--definition 5] [--compact] [--table]` | List recent builds. Filter by pipeline definition ID. Shows build number, pipeline name, status, result, branch, queue time, and finish time. `--table` renders perfect CI dashboard tables. |
-| `azdo build status --id 1234 [--compact] [--table]` | Get detailed build status with all timeline records (tasks, phases). With `--table`, shows a vertical info block + TIMELINE sub-table with each task's state, result, and timing. |
+| `azdo build list [--top 20] [--definition 5] [--compact] [--table]` | List recent builds, newest first by queue time (unfinished builds no longer hide later runs). Filter by pipeline definition ID. Shows build number, pipeline name, status, result, branch, queue time, and finish time. `--table` renders perfect CI dashboard tables. |
+| `azdo build status --id 1234 [--compact] [--table]` | Get detailed build status with all timeline records (tasks, phases), ordered by start time and including each record's `logId`, error and warning counts. With `--table`, shows a vertical info block + TIMELINE sub-table with each task's state, result, and timing. |
 | `azdo build trigger --definition 5 [--branch refs/heads/main]` | Trigger a new pipeline run. `--branch` defaults to `refs/heads/main`. |
-| `azdo build logs --id 1234 [--compact] [--table]` | List task-level log URLs for a build. Each log has an id, type, and URL to the raw log content on Azure DevOps blob storage. |
+| `azdo build logs --id 1234 [--log-id 9] [--tail 200] [--failed-only] [--step <testo>] [--pattern <regex>] [--compact] [--table]` | Read the log text of each build step. Every timeline record that owns a log is returned with name, state, result, `logId`, line count and text (`--tail 0` = all lines, default last 200). `--log-id` reads a single container; `--failed-only` keeps only failed steps; `--step` keeps steps whose name contains the text; `--step` is ignored together with `--log-id`; `--pattern` keeps only lines matching the regex (linear-time engine: no backreferences or lookarounds) (case-insensitive) and drops steps with no match. |
 | `azdo pipeline list [--top 20] [--compact] [--table]` | List all YAML and classic pipelines with id, name, folder, and revision. The id is the `--definition` value for `build list` and `build trigger`. |
 | `azdo release definitions [--search X] [--top 20] [--compact] [--table]` | List release definitions with optional name search. Shows id, name, path, creator, and creation date. |
 | `azdo release list [--definition 5] [--status active] [--top 20] [--compact] [--table]` | List releases, optionally filtered by definition and status (`active`/`completed`). Shows environments with their deployment statuses inline. |
@@ -249,12 +249,12 @@ Use these in Claude Desktop, Copilot, Cursor, or any MCP-compatible agent.
 ### Builds & Pipelines
 | Tool | Required Args | Optional Args | Description |
 |---|---|---|---|
-| `azdo_build_list` | *(none)* | `top`, `definition`, `compact`, `table`, `org`, `project` | List recent builds. Filter by pipeline definition ID. |
-| `azdo_build_status` | `id` | `compact`, `table`, `org`, `project` | Get build status and timeline records (tasks, phases, timing). |
+| `azdo_build_list` | *(none)* | `top`, `definition`, `compact`, `table`, `org`, `project` | List recent builds, newest first by queue time. Filter by pipeline definition ID. |
+| `azdo_build_status` | `id` | `compact`, `table`, `org`, `project` | Get build status and timeline records (tasks, phases, timing), sorted by start time and with each record's `logId`, error and warning counts. Compact output lists only steps (`Task`, plus any failed record) without ids; the full output and `--table` keep every record. |
 | `azdo_build_trigger` | `definition` | `branch`, `org`, `project` | Trigger a pipeline run. `branch` defaults to `refs/heads/main`. |
 | `azdo_pipelines_list` | *(none)* | `top`, `compact`, `table`, `org`, `project` | List YAML and classic pipelines. |
 | `azdo_pipeline_create` | `name`, `repo` | `branch` (default main), `yamlPath` (default /azure-pipelines.yml), `folder`, `org`, `project` | Create a YAML pipeline from a repo file. Errors if a pipeline with the same name exists in the folder. CLI: `azdo pipeline create`. |
-| `azdo_build_logs` | `buildId` | `compact`, `table`, `org`, `project` | Get task-level log URLs for a build. |
+| `azdo_build_logs` | `buildId` | `logId`, `tail` (default 200, 0 = all), `failedOnly`, `step`, `pattern`, `compact`, `table`, `org`, `project` | Read the log text of each build step: name, state, result, `logId`, line count and text. `logId` reads a single container; `failedOnly` keeps only failed steps; `step` filters by step name (contains); `pattern` keeps only lines matching the regex, drops steps with no match and adds `matchCount` per step and `totalMatchCount`. |
 
 ### Release Management
 | Tool | Required Args | Optional Args | Description |
