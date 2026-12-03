@@ -1,6 +1,6 @@
 # azdo — Command Reference
 
-> **Version**: 1.3.6 | **Package**: `AzDo` | **MCP Tools**: 69
+> **Version**: 1.3.9 | **Package**: `AzDo` | **MCP Tools**: 87
 
 All commands support `--org` and `--project` overrides (optional — auto-detected from git remote, or `.azdo` file if not in a git repo).
 
@@ -139,12 +139,12 @@ All **read** commands support `--table` to render output as an ASCII table inste
 ### MCP Server
 | Command | Description |
 |---|---|
-| `azdo mcp serve [--transport stdio|http] [--port 9287]` | Start the MCP server. `stdio` for Claude Desktop/Copilot/Cursor (default). `http` transport with SSE for browser-based clients on the specified port (binds loopback only; cross-origin browser requests are rejected with `403` to block DNS-rebinding). All 69 tools become available to your AI agent. |
-| `azdo mcp list-tools` | List all 69 MCP tools as a JSON array with name, description, and input schema. Output is the raw `tools/list` MCP response. |
+| `azdo mcp serve [--transport stdio|http] [--port 9287]` | Start the MCP server. `stdio` for Claude Desktop/Copilot/Cursor (default). `http` transport with SSE for browser-based clients on the specified port (binds loopback only; cross-origin browser requests are rejected with `403` to block DNS-rebinding). All 87 tools become available to your AI agent. |
+| `azdo mcp list-tools` | List all 87 MCP tools as a JSON array with name, description, and input schema. Output is the raw `tools/list` MCP response. |
 
 ---
 
-## 🔌 MCP Tools (68 total)
+## 🔌 MCP Tools (87 total)
 
 Use these in Claude Desktop, Copilot, Cursor, or any MCP-compatible agent.
 
@@ -240,7 +240,7 @@ Use these in Claude Desktop, Copilot, Cursor, or any MCP-compatible agent.
 | `azdo_pr_list` | *(none)* | `repo`, `status`, `creator`, `top`, `skip`, `compact`, `table`, `org`, `project` | List pull requests with optional filters. Status: `active`, `abandoned`, `completed`, `all`. |
 | `azdo_pr_create` | `title` | `repo`, `source`, `target`, `description`, `draft`, `workItems`, `reviewers`, `org`, `project` | Create a pull request. Defaults: source = current branch, target = `main`, repo = detected. Reviewers must be identity GUIDs. |
 | `azdo_pr_vote` | `prId`, `repo`, `voterId`, `vote` | `org`, `project` | Vote on a PR: `10`=approve, `5`=approve+suggestions, `0`=reset, `-5`=waiting, `-10`=reject. |
-| `azdo_pr_update` | `prId`, `repo` | `status`, `title`, `autoComplete`, `deleteSourceBranch`, `org`, `project` | Update PR status (`abandoned`/`completed`), title, or enable auto-complete. |
+| `azdo_pr_update` | `prId`, `repo` | `status`, `title`, `autoComplete`, `deleteSourceBranch`, `mergeStrategy`, `org`, `project` | Update PR status (`abandoned`/`completed`), title, or enable auto-complete. Completing reads the PR's last source commit automatically; `mergeStrategy`: `noFastForward`, `squash`, `rebase`, `rebaseMerge`. |
 | `azdo_pr_detail` | `prId`, `repo` | `table`, `org`, `project` | Get PR details with reviewers, votes, labels, and merge status. Votes are decoded in table mode. |
 | `azdo_pr_threads` | `prId`, `repo` | `compact`, `table`, `org`, `project` | List review threads with comments, file paths, line numbers, and status. |
 | `azdo_pr_comment` | `prId`, `repo`, `content` | `threadId`, `file`, `line`, `org`, `project` | Add a comment. With `file`/`line`: inline diff comment. Without: top-level thread. |
@@ -250,11 +250,35 @@ Use these in Claude Desktop, Copilot, Cursor, or any MCP-compatible agent.
 | Tool | Required Args | Optional Args | Description |
 |---|---|---|---|
 | `azdo_build_list` | *(none)* | `top`, `definition`, `compact`, `table`, `org`, `project` | List recent builds, newest first by queue time. Filter by pipeline definition ID. |
-| `azdo_build_status` | `id` | `compact`, `table`, `org`, `project` | Get build status and timeline records (tasks, phases, timing), sorted by start time and with each record's `logId`, error and warning counts. Compact output lists only steps (`Task`, plus any failed record) without ids; the full output and `--table` keep every record. |
+| `azdo_build_status` | `id` | `compact`, `table`, `org`, `project` | Get build status and timeline records (tasks, phases, timing), sorted by start time and with each record's `logId`, error and warning counts. Compact output is a summary (`status`, `result`, `durationSeconds`, `stepCount`, `failedStepCount`) plus only the failed/canceled/partially succeeded records and the step running now, without ids; the full output (`compact=false`) and `--table` keep every record. |
 | `azdo_build_trigger` | `definition` | `branch`, `org`, `project` | Trigger a pipeline run. `branch` defaults to `refs/heads/main`. |
 | `azdo_pipelines_list` | *(none)* | `top`, `compact`, `table`, `org`, `project` | List YAML and classic pipelines. |
 | `azdo_pipeline_create` | `name`, `repo` | `branch` (default main), `yamlPath` (default /azure-pipelines.yml), `folder`, `org`, `project` | Create a YAML pipeline from a repo file. Errors if a pipeline with the same name exists in the folder. CLI: `azdo pipeline create`. |
-| `azdo_build_logs` | `buildId` | `logId`, `tail` (default 200, 0 = all), `failedOnly`, `step`, `pattern`, `compact`, `table`, `org`, `project` | Read the log text of each build step: name, state, result, `logId`, line count and text. `logId` reads a single container; `failedOnly` keeps only failed steps; `step` filters by step name (contains); `pattern` keeps only lines matching the regex, drops steps with no match and adds `matchCount` per step and `totalMatchCount`. |
+| `azdo_build_logs` | `buildId` | `logId`, `tail` (default 200, 0 = all), `failedOnly`, `step`, `pattern`, `compact`, `table`, `org`, `project` | Read the log text of each build step: name, state, result, `logId`, line count and text. `logId` reads a single container; `failedOnly` keeps only failed steps; `step` filters by step name (exact, case-insensitive; falls back to contains when no step has that exact name; parent Job/Phase logs are skipped when Task steps match); `pattern` keeps only lines matching the regex, drops steps with no match and adds `matchCount` per step and `totalMatchCount`. |
+
+### Environments, Checks & Pipeline Security (MCP only)
+Every tool that changes permissions or security reads the current state first and returns `before`/`after` (or `before`/`created`/`after`). Nothing is changed beyond the parameters passed. Required PAT scopes in the description column.
+
+| Tool | Required Args | Optional Args | Description |
+|---|---|---|---|
+| `azdo_build_cancel` | `id` | `org`, `project` | Cancel a queued/running build (status `cancelling`); refuses completed or already cancelling builds; returns status before/after. PAT: Build (read & execute). |
+| `azdo_pipeline_delete` | `id`, `confirmName` | `org`, `project` | Delete a pipeline definition **and all its builds**. Irreversible: `confirmName` must equal the pipeline name exactly, otherwise nothing is deleted. PAT: Build (read & execute). |
+| `azdo_environment_list` | *(none)* | `name`, `org`, `project` | List environments (id, name, description). |
+| `azdo_environment_get` | `id` | `org`, `project` | One environment with resource references. |
+| `azdo_environment_create` | `name` | `description`, `org`, `project` | Create an environment; errors if the name exists. PAT: Environment (Read & manage). |
+| `azdo_environment_delete` | `id` | `org`, `project` | Delete an environment; returns what was deleted. PAT: Environment (Read & manage). |
+| `azdo_check_list` | `resourceType`, `resourceId` | `org`, `project` | Checks configured on a resource (environment, queue, endpoint, variablegroup, securefile, repository), with settings. |
+| `azdo_check_create` | `resourceType`, `resourceId`, `checkType` (`branchControl`\|`exclusiveLock`) | `allowedBranches` (required for branchControl), `ensureProtectionOfBranch`, `allowUnknownStatusBranch`, `lockBehavior` (`sequential`\|`runLatest`), `timeoutMinutes`, `org`, `project` | Add a Branch control or Exclusive lock check; refuses a duplicate of the same kind. PAT: Build (read & execute) + Pipeline Resources (use & manage). |
+| `azdo_check_delete` | `checkId` | `org`, `project` | Delete a check by configuration id; returns the deleted check. |
+| `azdo_pipeline_permissions_get` | `resourceType`, `resourceId` | `org`, `project` | Which pipelines may use a resource (`allPipelines.authorized` + per-pipeline list). |
+| `azdo_pipeline_permissions_set` | `resourceType`, `resourceId` | `pipelineId` + `authorized` (together), `allPipelines`, `org`, `project` | Authorize/revoke one pipeline and/or toggle "grant access to all pipelines". PAT: Pipeline Resources (use & manage). |
+| `azdo_queue_list` | *(none)* | `name`, `org`, `project` | Project agent queues (id, name, pool); the queue id is the `resourceId` for `queue`. |
+| `azdo_service_endpoint_list` | *(none)* | `name`, `org`, `project` | Service connections (id, name, type, state; no credentials); the id is the `resourceId` for `endpoint`. |
+| `azdo_task_definition_list` | *(none)* | `name`, `org` | Pipeline task definitions (id, name, friendlyName, version), read-only. |
+| `azdo_build_settings_get` | *(none)* | `org`, `project` | Pipeline general settings (e.g. `enforceSettableVar`, `enforceJobAuthScope`). |
+| `azdo_build_settings_set` | at least one setting | any boolean setting of the general settings (`enforceSettableVar`, `enforceJobAuthScope`, `enforceReferencedRepoScopedToken`, `forkProtectionEnabled`, ...), `org`, `project` | Change only the booleans passed. PAT: Project and Team (read & write). |
+| `azdo_policy_list` | `repo` | `branch`, `org`, `project` | Branch policies of a repo, optionally those applying to a branch. |
+| `azdo_policy_create` | `repo`, `branch`, `kind` (`minReviewers`\|`build`) | `isBlocking`, `minimumApproverCount`, `creatorVoteCounts`, `allowDownvotes`, `resetOnSourcePush`, `blockLastPusherVote`, `buildDefinitionId`, `displayName`, `queueOnSourceUpdateOnly`, `manualQueueOnly`, `validDuration`, `org`, `project` | Create a policy on one exact branch; refuses a duplicate. PAT: Code (read & write). |
 
 ### Release Management
 | Tool | Required Args | Optional Args | Description |

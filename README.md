@@ -2,7 +2,7 @@
 
 Azure DevOps CLI and MCP Server.
 
-Manage work items, pull requests, pipelines, repos, boards and wikis from the command line, or let AI agents (Claude, GitHub Copilot) do it through the Model Context Protocol. 69 MCP tools. Central configuration, no per-repo files.
+Manage work items, pull requests, pipelines, repos, boards and wikis from the command line, or let AI agents (Claude, GitHub Copilot) do it through the Model Context Protocol. 87 MCP tools. Central configuration, no per-repo files.
 
 ## Install
 

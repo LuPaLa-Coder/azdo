@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.9
+- Fix `azdo_pr_update`: with `status=completed` the pull request's last source commit is read and sent automatically (previously 400 "You must specify a valid LastMergeSourceCommit").
+- New optional `mergeStrategy` parameter: `noFastForward`, `squash`, `rebase`, `rebaseMerge`.
+
+## 1.3.8
+- 18 new MCP tools (87 total): environments, approvals and checks (branch control, exclusive lock), pipeline permissions, project pipeline settings, branch policies, `azdo_build_cancel` and `azdo_pipeline_delete` (requires `confirmName`).
+- State-changing tools return the before/after state and reject duplicates; secrets in check settings are masked.
+- Compact `build status` is a summary plus failed or running steps; the `build logs` step filter prefers exact names.
+
 ## 1.3.7
 - `azdo build logs` / `azdo_build_logs`: filter by step name (`--step`) and by regex on log lines (`--pattern`, linear-time engine), with per-step and total match counts.
 - Compact `build status` lists steps only (plus failed or canceled records), without ids.
