@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0
+- `azdo_wi_query` returns the details of the work items found (type, state, title and so on) in query order, not only their IDs. `top` is honoured (default 200) and `total` tells how many were found. In the CLI this applies to `--compact` and `--table`, with the new `--top` option.
+- With an `ASOF` clause, details are read at the date of the query.
+- Requested fields (`fields` in `wi get`, SELECT columns in `wi query`) now appear in compact and table output.
+- **Behaviour change**: `azdo_wi_create`, `azdo_wi_update` and `azdo_wi_link` return the compact work item. Pass `compact: false` for the full JSON.
+- Compact output keeps accents and HTML readable; CLI output is always UTF-8.
+- Fix: after `azdo_context_set`, cached reads no longer return data of the previous organization or project.
+
 ## 1.3.9
 - Fix `azdo_pr_update`: with `status=completed` the pull request's last source commit is read and sent automatically (previously 400 "You must specify a valid LastMergeSourceCommit").
 - New optional `mergeStrategy` parameter: `noFastForward`, `squash`, `rebase`, `rebaseMerge`.

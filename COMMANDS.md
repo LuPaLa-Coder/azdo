@@ -1,6 +1,6 @@
 # azdo — Command Reference
 
-> **Version**: 1.3.9 | **Package**: `AzDo` | **MCP Tools**: 87
+> **Version**: 1.4.0 | **Package**: `AzDo` | **MCP Tools**: 87
 
 All commands support `--org` and `--project` overrides (optional — auto-detected from git remote, or `.azdo` file if not in a git repo).
 
@@ -34,8 +34,8 @@ All **read** commands support `--table` to render output as an ASCII table inste
 ### Work Items
 | Command | Description |
 |---|---|
-| `azdo wi query --wiql "SELECT ..." [--top 10] [--compact] [--table]` | Run a WIQL (Work Item Query Language) query against Azure DevOps. Returns matching work items with id, type, state, title, assigned-to, and changed-date. Standard ADO WIQL syntax. `--table` renders a compact terminal-friendly table. |
-| `azdo wi get --ids 1,2,3 [--fields System.Title,System.State] [--compact] [--table]` | Fetch one or more work items by comma-separated numeric IDs. Use `--fields` to limit returned fields (e.g. `System.Title,System.AssignedTo`). |
+| `azdo wi query --wiql "SELECT ..." [--top 10] [--compact] [--table]` | Run a WIQL (Work Item Query Language) query. With `--compact` or `--table` it returns the details of each work item found (id, type, state, title, assigned-to, changed-date, plus the SELECT columns), in WIQL order; `--top` limits them (default 200) and the total is reported. Without either option it prints the original WIQL result. |
+| `azdo wi get --ids 1,2,3 [--fields System.Title,System.State] [--compact] [--table]` | Fetch one or more work items by comma-separated numeric IDs. Raw output returns only the `--fields` requested; `--compact` and `--table` add them to the compact ones (under `fields` / as extra columns). |
 | `azdo wi create --type Task --title "..." [--description "..."] [--assigned-to me@eng.it] [--parent 1234] [--iteration "MyProject\\Sprint 1"]` | Create a new work item (Task, Bug, User Story, Feature, Epic). Optionally link to a parent work item, assign to a team member (by email), and place in an iteration (full path with escaped `\\`). |
 | `azdo wi update --id 1234 [--state Active] [--title "..."] [--assigned-to me@eng.it]` | Update an existing work item's state, title, or assignee. Only the fields you provide are changed — partial update. |
 | `azdo wi comment --id 1234 --text "..."` | Add a text comment to a work item. Comments appear in the Discussion section of the work item in the Azure DevOps UI. |
@@ -157,13 +157,13 @@ Use these in Claude Desktop, Copilot, Cursor, or any MCP-compatible agent.
 ### Work Items
 | Tool | Required Args | Optional Args | Description |
 |---|---|---|---|
-| `azdo_wi_query` | `wiql` | `top`, `compact`, `table`, `org`, `project` | Run a WIQL query against work items. Returns matching items with id, type, state, title, assigned-to, changed-date. |
-| `azdo_wi_get` | `ids` | `fields`, `compact`, `table`, `org`, `project` | Get one or more work items by comma-separated IDs. `fields` limits returned system fields (e.g. `System.Title,System.State`). |
-| `azdo_wi_create` | `type`, `title` | `description`, `assignedTo`, `parent`, `iteration`, `org`, `project` | Create a work item (Task, Bug, User Story, Feature, Epic). `parent` links to a parent work item. `iteration` uses the full path. |
-| `azdo_wi_update` | `id` | `state`, `title`, `assignedTo`, `parent`, `iteration`, `org`, `project` | Update a work item. Only provided fields are changed. |
+| `azdo_wi_query` | `wiql` | `top`, `compact`, `table`, `org`, `project` | Run a WIQL query. Returns the details of each work item found (id, type, state, title, assigned-to, changed-date), in WIQL order, with the SELECT columns outside the compact form under `fields`. `top` defaults to 200; `total` tells how many were found. Details are never cached; with an `ASOF` clause they are read at that date. `compact: false` without `table` returns the original WIQL result. |
+| `azdo_wi_get` | `ids` | `fields`, `compact`, `table`, `org`, `project` | Get one or more work items by comma-separated IDs. `fields` outside the compact form appear under `fields` (identities as display name, empty as `null`); with `compact: false` only the requested fields are returned. |
+| `azdo_wi_create` | `type`, `title` | `description`, `assignedTo`, `parent`, `iteration`, `compact`, `org`, `project` | Create a work item (Task, Bug, User Story, Feature, Epic). `parent` links to a parent work item. `iteration` uses the full path. Returns the compact work item; `compact: false` returns the full JSON. |
+| `azdo_wi_update` | `id` | `state`, `title`, `assignedTo`, `parent`, `iteration`, `compact`, `org`, `project` | Update a work item. Only provided fields are changed. Returns the compact work item; `compact: false` returns the full JSON. |
 | `azdo_wi_comment` | `id`, `text` | `org`, `project` | Add a comment to a work item's Discussion section. |
 | `azdo_wi_hierarchy` | `id` | `table`, `org`, `project` | Get work item with full child tree (recursive). With `table: true`, shows an indented tree. |
-| `azdo_wi_link` | `sourceId`, `targetId`, `linkType` | `org`, `project` | Link two work items. `linkType`: `child`, `parent`, `related`, `duplicate`. |
+| `azdo_wi_link` | `sourceId`, `targetId`, `linkType` | `compact`, `org`, `project` | Link two work items. `linkType`: `child`, `parent`, `related`, `duplicate`. Returns the compact work item; `compact: false` returns the full JSON. |
 | `azdo_wi_search` | `query` | `type`, `top`, `table`, `org`, `project` | Full-text search on work items. Filter by type. Requires search indexing enabled. |
 
 ### Projects
